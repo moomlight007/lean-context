@@ -153,6 +153,11 @@ export function apply(ctx, config) {
   // 注意：不要每 step 都判，只在 step===1（一轮的第一步）判一次，减 KV 缓存抖动。
   const rulesets = Array.isArray(cfg.rulesets) ? cfg.rulesets : []
 
+  // agent/created 可能早于部分插件完成注册（skill、web_search 这些），此时
+  // knownGlobalNames() 里还没有它们，白名单会当成「不认识」丢掉——技能目录
+  // 就是这么消失的。第一轮 pre-step 时插件已全部就位，重挂一次补回来。
+  const reapplied = new WeakSet()
+
   // 宿主会把 mnemon 快照、skills catalog、记忆召回、定时提醒塞进 user 角色的消息里。
   // 这些不是用户在说话——实测 30 个会话的 1665 条 user/message 里，1140 条是注入（68%）。
   // 扫它们会让每一组关键词都几乎每轮命中，自动开组就退化成「永远全开」。
@@ -215,6 +220,13 @@ export function apply(ctx, config) {
       const r = applyTo(agent)
       if (r.error) diag(`补应用到已有会话失败：${r.error}`)
       else diag('给已有会话补上遮罩（插件晚于会话加载）')
+    }
+    if (step === 1 && !reapplied.has(agent) && active !== 'full' && presets[active]) {
+      reapplied.add(agent)
+      if (!extras.get(agent)) extras.set(agent, new Set())
+      const r = applyTo(agent)
+      if (r.error) diag(`第一轮重挂失败：${r.error}`)
+      else diag(`第一轮重挂完成，白名单 ${r.filter?.allow?.length ?? 0} 个`)
     }
     if (step === 1 && rulesets.length) {
       try { autoOpen(agent, messages) } catch (e) { diag(`自动开组失败：${e?.message ?? e}`) }
