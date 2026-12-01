@@ -102,35 +102,43 @@ export function apply(ctx, config) {
     const filter = compile(presets[name], extras.get(agent))
     if (!filter) return { preset: 'full', filter: null }
 
-    // 白名单里可能写着宿主不认识的名字（显示名 vs 注册名，例如 ops_bash / pwsh）。
-    // 直接交给 restrict 会整体失败、退到 full，白名单等于没写。
-    // 这里按当前可用的全局工具名过滤一遍：认得留下，认不得丢掉并记一条。
-    const known = knownGlobalNames()
-    if (known.size) {
-      const dropped = []
-      for (const key of ['allow', 'deny']) {
-        if (!filter[key]) continue
-        filter[key] = filter[key].filter((n) => {
-          if (n === 'tool_budget' || known.has(n)) return true
-          dropped.push(n)
-          return false
-        })
-      }
-      if (dropped.length) {
-        diag(`预设「${name}」里这些名字宿主不认识，已跳过：${[...new Set(dropped)].join('、')}`)
-      }
-      if (filter.allow && !filter.allow.length) return { preset: 'full', filter: null }
-      if (filter.deny && !filter.deny.length) delete filter.deny
-    }
-
+    // 先原样交给 restrict：宿主认得就一步到位。
+    // 不认得的名字（显示名 vs 注册名，或注册还没完成的插件）会让它整体拒绝，
+    // 那时才按当前全局工具清单过滤一遍重试。
+    // 不在之前先过滤，是因为 applyTo 可能早于某些工具完成注册（例如 skill），
+    // 提前过滤会把它们误杀，而且一杀就再也长不出来。
     try {
       const off = agent.ctx.tools.restrict(filter)
       applied.set(agent, off)
       return { preset: name, filter }
-    } catch (e) {
-      // 最可能的原因：filter 里写了不存在的工具名，或该 agent 已 dispose。
-      diag(`给 agent 应用「${name}」失败：${e?.message ?? e}`)
-      return { preset: 'full', filter: null, error: String(e?.message ?? e) }
+    } catch (firstErr) {
+      const known = knownGlobalNames()
+      if (known.size) {
+        const dropped = []
+        for (const key of ['allow', 'deny']) {
+          if (!filter[key]) continue
+          filter[key] = filter[key].filter((n) => {
+            if (n === 'tool_budget' || known.has(n)) return true
+            dropped.push(n)
+            return false
+          })
+        }
+        if (dropped.length) {
+          diag(`预设「${name}」里这些名字宿主不认识，已跳过：${[...new Set(dropped)].join('、')}`)
+        }
+        if (filter.allow && filter.allow.length) {
+          try {
+            const off = agent.ctx.tools.restrict(filter)
+            applied.set(agent, off)
+            return { preset: name, filter }
+          } catch (e2) {
+            diag(`给 agent 应用「${name}」失败：${e2?.message ?? e2}`)
+            return { preset: 'full', filter: null, error: String(e2?.message ?? e2) }
+          }
+        }
+      }
+      diag(`给 agent 应用「${name}」失败：${firstErr?.message ?? firstErr}`)
+      return { preset: 'full', filter: null, error: String(firstErr?.message ?? firstErr) }
     }
   }
 
