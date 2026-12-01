@@ -57,15 +57,16 @@ node _ops/install-tool-budget.mjs         # 真的装
 
 - [怎么量出这 72,237 token](docs/measurement.md) — 会话文件格式、zstd 多帧的坑、按组分布
 - [为什么是三层](docs/architecture.md) — 设计取舍、KV 缓存的代价、未验证的假设
+- [注入过滤](docs/injection-filter.md) — 为什么扫全部消息会让自动开组永远命中（68% 的 user 消息是注入）
 
 ## 状态
 
-**尚未在真实宿主里验证过。** 20 项自测通过，但以下三条实测缺失，记录在 `docs/architecture.md` 末尾：
+**尚未在真实宿主里验证过。** 23 项自测通过，以下四条实测缺失，记录在 `docs/architecture.md` 末尾：
 
 1. 全局视角能不能搜到被遮罩的工具
 2. `agent/pre-step` 的 messages 是否包含当前轮输入
-3. 关键词表是不是拍脑袋定的
-
+3. ~~关键词表是不是拍脑袋定的~~ → 已验：525 条真实输入命中 17.3%（`docs/injection-filter.md`），但注入过滤本身只在自测里跑过
+4. 活宿主里 `messages` 数组的真实形状（自测用的是 `{text}`，实际可能是 `{content:[{type:'text'}]}`）
 ## 许可
 
 [PolyForm Noncommercial 1.0.0](LICENSE) — 非商业用途自由使用、修改、分发。商业使用需另行授权。

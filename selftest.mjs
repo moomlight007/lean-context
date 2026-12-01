@@ -70,6 +70,7 @@ const config = {
   rulesets: [
     { name: 'video', keywords: ['分镜', '字幕'], tools: ['video_storyboard', 'video_zoom'] },
     { name: 'soul', keywords: ['人格'], tools: ['soul_read'] },
+    { name: 'taskboard', keywords: ['任务板'], tools: ['task_board_list', 'task_board_get'] },
   ],
 }
 const m = makeCtx(config)
@@ -180,6 +181,31 @@ await t('agent/pre-step 只在 step===1 判，后续 step 不动', async () => {
   const before = m.restricted.length
   await pre({ agent: m.agent, messages: [{ text: '人格' }], step: 2 }, async () => ({ kind: 'accept' }))
   if (m.restricted.length !== before) throw new Error('step 2 不该触发')
+})
+
+await t('注入消息不算用户输入：最后一条是 mnemon 快照时不触发', async () => {
+  const pre = m.listeners.get('agent/pre-step')
+  const before = m.restricted.length
+  const inject = 'MNEMON RUNTIME MEMORY SNAPSHOT\nEntry annotations default to importance=normal and ages=0d...'
+  await pre({ agent: m.agent, messages: [{ text: '人格' }, { text: inject }], step: 1 }, async () => ({ kind: 'accept' }))
+  if (m.restricted.length !== before) throw new Error('注入消息不该触发开组')
+})
+
+await t('跳过注入往前找：真用户消息在注入之前时仍能命中', async () => {
+  const pre = m.listeners.get('agent/pre-step')
+  const before = m.restricted.length
+  const inject = '<relevant-memories>\n以下是当前对话召回的相关记忆，不代表当前任务进程…'
+  await pre({ agent: m.agent, messages: [{ text: '帮我看看任务板' }, { text: inject }], step: 1 }, async () => ({ kind: 'accept' }))
+  if (m.restricted.length <= before) throw new Error('跳过注入后应该命中前一条')
+  const f = m.restricted[m.restricted.length - 1]
+  if (!f.allow?.includes('task_board_list')) throw new Error('没开 taskboard 组')
+})
+
+await t('全是注入时不触发', async () => {
+  const pre = m.listeners.get('agent/pre-step')
+  const before = m.restricted.length
+  await pre({ agent: m.agent, messages: [{ text: 'A skill is a reusable set of task-specific instructions.' }], step: 1 }, async () => ({ kind: 'accept' }))
+  if (m.restricted.length !== before) throw new Error('纯注入不该触发')
 })
 
 await t('action=use 切 full：只撤销不挂新限制', async () => {

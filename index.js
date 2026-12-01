@@ -110,11 +110,43 @@ export function apply(ctx, config) {
   // 注意：不要每 step 都判，只在 step===1（一轮的第一步）判一次，减 KV 缓存抖动。
   const rulesets = Array.isArray(cfg.rulesets) ? cfg.rulesets : []
 
-  function autoOpen(agent, messages) {
-    let text = ''
-    for (const m of messages ?? []) {
-      try { text += ' ' + JSON.stringify(m) } catch { /* 跳掉不可序列化的 */ }
+  // 宿主会把 mnemon 快照、skills catalog、记忆召回、定时提醒塞进 user 角色的消息里。
+  // 这些不是用户在说话——实测 30 个会话的 1665 条 user/message 里，1140 条是注入（68%）。
+  // 扫它们会让每一组关键词都几乎每轮命中，自动开组就退化成「永远全开」。
+  const INJECT_MARKS = [
+    '<relevant-memories>', '<system-reminder>', '<user-persona>', '<scene-navigation>',
+    '<memory-tools-guide>', '<acp ', 'Current runtime context.', '[MNEMON]',
+    'MNEMON RUNTIME MEMORY SNAPSHOT', 'MNEMON VIEW TOOLS', 'Time sampled while preparing',
+    'A skill is a reusable set', 'The available skill catalog changed',
+    'The following workspace instructions', 'automatically generated checkpoint',
+    '[SCHEDULE REMINDER]', 'dsh-mnemon:delegated', '你是只读侦察兵',
+  ]
+
+  function messageText(m) {
+    const c = m?.content ?? m?.message?.content
+    if (typeof c === 'string') return c
+    if (Array.isArray(c)) {
+      return c.map(x => (typeof x === 'string' ? x : (x?.type === 'text' ? (x.text ?? '') : ''))).join('\n')
     }
+    if (typeof m?.text === 'string') return m.text
+    return ''
+  }
+
+  // 从后往前找第一条不像注入的消息，拿它当这一轮的意图
+  function lastRealUserText(messages) {
+    const arr = Array.isArray(messages) ? messages : []
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const t = messageText(arr[i])
+      if (!t || t.length < 5) continue
+      const head = t.slice(0, 240)
+      if (INJECT_MARKS.some(p => head.includes(p))) continue
+      return t
+    }
+    return ''
+  }
+
+  function autoOpen(agent, messages) {
+    const text = lastRealUserText(messages)
     if (!text) return
     let set = extras.get(agent)
     if (!set) { set = new Set(); extras.set(agent, set) }
