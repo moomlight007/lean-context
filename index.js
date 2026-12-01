@@ -70,6 +70,20 @@ export function apply(ctx, config) {
   }
 
   const presetNames = () => Object.keys(presets)
+  /** 当前宿主认识的全局工具名。插件级 ctx 拿的是全局视角，不受 agent 遮罩影响。 */
+  function knownGlobalNames() {
+    try {
+      const defs = ctx.tools.definitions?.() ?? []
+      const s = new Set()
+      for (const d of defs) {
+        const n = shape(d).name
+        if (n) s.add(n)
+      }
+      return s
+    } catch {
+      return new Set()
+    }
+  }
 
   /** 对某个 agent 应用（或撤销）当前预设。 */
   function applyTo(agent, presetName) {
@@ -87,6 +101,27 @@ export function apply(ctx, config) {
 
     const filter = compile(presets[name], extras.get(agent))
     if (!filter) return { preset: 'full', filter: null }
+
+    // 白名单里可能写着宿主不认识的名字（显示名 vs 注册名，例如 ops_bash / pwsh）。
+    // 直接交给 restrict 会整体失败、退到 full，白名单等于没写。
+    // 这里按当前可用的全局工具名过滤一遍：认得留下，认不得丢掉并记一条。
+    const known = knownGlobalNames()
+    if (known.size) {
+      const dropped = []
+      for (const key of ['allow', 'deny']) {
+        if (!filter[key]) continue
+        filter[key] = filter[key].filter((n) => {
+          if (n === 'tool_budget' || known.has(n)) return true
+          dropped.push(n)
+          return false
+        })
+      }
+      if (dropped.length) {
+        diag(`预设「${name}」里这些名字宿主不认识，已跳过：${[...new Set(dropped)].join('、')}`)
+      }
+      if (filter.allow && !filter.allow.length) return { preset: 'full', filter: null }
+      if (filter.deny && !filter.deny.length) delete filter.deny
+    }
 
     try {
       const off = agent.ctx.tools.restrict(filter)
@@ -166,6 +201,13 @@ export function apply(ctx, config) {
   }
 
   ctx.on('agent/pre-step', async ({ agent, messages, step }, next) => {
+    // 兜底：插件晚于会话加载时 agent/created 不会再触发，谁在跑就给谁查一次。
+    if (active !== 'full' && presets[active] && !applied.has(agent)) {
+      if (!extras.get(agent)) extras.set(agent, new Set())
+      const r = applyTo(agent)
+      if (r.error) diag(`补应用到已有会话失败：${r.error}`)
+      else diag('给已有会话补上遮罩（插件晚于会话加载）')
+    }
     if (step === 1 && rulesets.length) {
       try { autoOpen(agent, messages) } catch (e) { diag(`自动开组失败：${e?.message ?? e}`) }
     }
@@ -310,6 +352,10 @@ export function apply(ctx, config) {
       }
     },
   })
+
+  // 插件可能晚于会话加载（hmr 重载 / 后装），这时 agent/created 不会再触发。
+  // 不在 apply 里补——apply 跑在会话建立前，那时补会和 agent/created 重叠。
+  // 放到 agent/pre-step 里：谁在跑就给谁检查一次，天然幂等。
 
   diag(`已加载 · 预设 ${presetNames().length} 个 · 当前 ${active}`)
 }

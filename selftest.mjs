@@ -42,7 +42,10 @@ function makeCtx(config) {
         { name: 'video_storyboard', description: '把视频切成故事板' },
         { name: 'video_zoom', description: '放大看某一小段' },
         { name: 'see_now', description: '看用户屏幕' },
-        { name: 'ops_bash', description: '跑命令' },
+        { name: 'read', description: '读文件' },
+        { name: 'write', description: '写文件' },
+        { name: 'task_board_list', description: '任务板' },
+        { name: 'pwsh', description: '跑命令' },
       ]),
     },
     agents: { list: () => [agent] },
@@ -64,8 +67,8 @@ const config = {
   active: 'lean',
   presets: {
     full: { deny: [] },
-    lean: { allow: ['ops_bash', 'read', 'write'] },
-    minimal: { allow: ['ops_bash'] },
+    lean: { allow: ['pwsh', 'read', 'write'] },
+    minimal: { allow: ['pwsh'] },
   },
   rulesets: [
     { name: 'video', keywords: ['分镜', '字幕'], tools: ['video_storyboard', 'video_zoom'] },
@@ -98,7 +101,7 @@ await t('agent/created 后应用了 lean 的 allow 白名单，并自动补上�
   const f = m.restricted[0]
   if (!f.allow) throw new Error('没有 allow')
   if (!f.allow.includes('tool_budget')) throw new Error('白名单没含 tool_budget → 一切过去就自锁')
-  eq(f.allow.slice(0, 3), ['ops_bash', 'read', 'write'])
+  eq(f.allow.slice(0, 3), ['pwsh', 'read', 'write'])
 })
 
 await t('action=status 报当前预设与 agent 会话 id', async () => {
@@ -121,7 +124,7 @@ await t('action=use 切 minimal：先撤旧的再挂新的', async () => {
   if (!res.text.includes('minimal')) throw new Error('回执没写 minimal：' + res.text)
   eq(m.restricted.length, before + 2) // 1 撤销 + 1 新挂
   if (!m.restricted[before].__lifted) throw new Error('切换时没撤旧限制')
-  eq(m.restricted[before + 1].allow, ['ops_bash', 'tool_budget'])
+  eq(m.restricted[before + 1].allow, ['pwsh', 'tool_budget'])
 })
 
 await t('action=use 切不存在的预设会被拒', async () => {
@@ -139,7 +142,7 @@ await t('action=enable 把工具加进白名单（不丢预设里的）', async 
   if (!res.text.includes('已打开')) throw new Error('回执不对：' + res.text)
   const f = m.restricted[m.restricted.length - 1]
   if (!f.allow.includes('video_zoom')) throw new Error('白名单没含 video_zoom')
-  if (!f.allow.includes('ops_bash')) throw new Error('丢了预设的 ops_bash')
+  if (!f.allow.includes('pwsh')) throw new Error('丢了预设的 pwsh')
   if (!f.allow.includes('tool_budget')) throw new Error('丢了 tool_budget')
 })
 
@@ -147,7 +150,7 @@ await t('action=disable 把它移除', async () => {
   await tool().execute({ action: 'disable', names: ['video_zoom'] })
   const f = m.restricted[m.restricted.length - 1]
   if (f.allow.includes('video_zoom')) throw new Error('没移除 video_zoom')
-  if (!f.allow.includes('ops_bash')) throw new Error('误伤了 ops_bash')
+  if (!f.allow.includes('pwsh')) throw new Error('误伤了 pwsh')
 })
 
 await t('full 档下 enable 会提醒不用开关', async () => {

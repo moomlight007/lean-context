@@ -8,14 +8,12 @@
             deny: []
           lean:
             allow:
-              - ops_bash
+              - pwsh
               - read
               - write
               - edit
-              - ops_grep
-              - ops_glob
-              - ops_inspect_local_file
-              - ops_discover_tools
+              - grep
+              - glob
               - acp_status
               - compress
               - decompress
@@ -44,7 +42,7 @@
               - mnemon_recall
           minimal:
             allow:
-              - ops_bash
+              - pwsh
               - read
               - write
               - edit
