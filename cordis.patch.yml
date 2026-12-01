@@ -1,0 +1,69 @@
+- insert:
+    - id: tool-budget
+      name: dsh-tool-budget
+      config:
+        active: lean
+        presets:
+          full:
+            deny: []
+          lean:
+            allow:
+              - ops_bash
+              - read
+              - write
+              - edit
+              - ops_grep
+              - ops_glob
+              - ops_inspect_local_file
+              - ops_discover_tools
+              - acp_status
+              - compress
+              - decompress
+              - search_context
+              - present
+              - todo_write
+              - skill
+              - ask_user_question
+              - list_agents
+              - send_message
+              - subagent
+              - job_list
+              - job_output
+              - job_kill
+              - web_search
+              - web_fetch
+              - memory_search
+              - memory_write
+              - memory_read_scene
+              - evolve_read
+              - evolve_write
+              - mcp_connector_status
+              - mcp_connector_tool_search
+              - mcp_connector_tool_detail
+              - working_directory
+              - mnemon_recall
+          minimal:
+            allow:
+              - ops_bash
+              - read
+              - write
+              - edit
+              - acp_status
+              - compress
+              - decompress
+              - present
+              - todo_write
+              - ask_user_question
+        rulesets:
+          - name: video
+            keywords: [分镜, 抽帧, 故事板, 字幕, 弹幕, B站, bilibili]
+            tools: [video_probe, video_storyboard, video_zoom, video_index, video_subtitles, video_locate, video_danmaku, video_help, bili_search, bili_subtitle, bili_frames, bili_cover, bili_comments]
+          - name: taskboard
+            keywords: [任务板, 看板, 卡片, 排期]
+            tools: [task_board_list, task_board_get, task_board_create, task_board_update, task_board_manage, task_board_run, task_board_schedule]
+          - name: mnemon
+            keywords: [记忆空间, memory space, mnemon]
+            tools: [mnemon_recall, mnemon_remember, mnemon_related, mnemon_document_search, mnemon_document_manage, mnemon_memory_bodies]
+          - name: soul
+            keywords: [人格, soul, 梦境]
+            tools: [soul_read, soul_status, soul_journal, soul_remember, soul_recall, soul_dream, soul_update]

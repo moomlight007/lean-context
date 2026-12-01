@@ -1,0 +1,13 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# 本机实测数据（含会话内容，不进仓库）
+_tmp/
+*.zstd
+*.jsonl
+
+# 编辑器
+.vscode/
+.idea/
