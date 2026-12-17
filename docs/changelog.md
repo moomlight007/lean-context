@@ -2,6 +2,13 @@
 
 本文件记录 lean-context（`dsh-tool-budget`）的演进。日期是提交日期，commit 是本地/GitHub 同步的 hash。
 
+## 2026-12-17 · 开源准备
+
+- 换 MIT 许可（原 PolyForm Noncommercial 1.0.0）。
+- README：lean 档数字改成实测值（40 个工具 / ≈16,000 token）；安装说明改用仓库自带的 `install.mjs`；状态节改成「已在真实宿主跑起来」（12-03 实测）。
+- 新增 `install.mjs`：个人 workspace 脚本收进仓库，默认写 `~/.dsh/profiles/desktop/package.json`，支持 `--profile` 与 `--dry`，先备份再改。
+- `cordis.patch.yml` 补上 `dispatch` 规则组（`hub_status` / `hub_register` / `hub_enqueue` / `hub_claim` / `hub_renew` / `hub_complete`，关键词：调度 / 派活 / 认领 / 任务队列 / worker / hub）。
+
 ## 2026-12-03 · 建仓与首次发布
 
 - `75f4c55` docs: 补「一条原则」与人设边界，关键词表实测 17.3% 命中（12-01 会话数据）

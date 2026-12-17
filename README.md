@@ -11,7 +11,7 @@
 | 档位 | 工具数 | ≈token | 用途 |
 |---|---:|---:|---|
 | `full` | 234 | 72,237 | 什么都不遮 |
-| `lean`（默认） | 35 | ≈13,000 | 日常开发 |
+| `lean`（默认） | 40 | ≈16,000 | 日常开发 |
 | `minimal` | 10 | ≈7,000 | 只读排查 |
 
 再往下靠关键词自动开组和手动搜索。
@@ -28,14 +28,17 @@
 
 ## 安装
 
+仓库里带一个 `install.mjs`（幂等；先备份再改；`--dry` 先看）：
+
 ```bash
-node _ops/install-tool-budget.mjs --dry   # 先看会改什么
-node _ops/install-tool-budget.mjs         # 真的装
+node install.mjs --dry     # 先看会改什么
+node install.mjs           # 真的装
+node install.mjs --profile "C:/Users/you/.dsh/profiles/desktop/package.json"   # 指定 profile
 ```
 
-装完**重启 DSH**。改动落在 `profiles/desktop/package.json` 的 `dsh.profile.bundles` 末尾，dsh-hmr 监听着那个文件，会 dispose 正在跑的回合——所以必须重启。
+默认写 `~/.dsh/profiles/desktop/package.json`（或 `$DSH_HOME/profiles/desktop/package.json`）：把插件加进 `dependencies`（`link:` 指向本目录）和 `dsh.profile.bundles` 末尾。装完**重启 DSH** —— dsh-hmr 监听着那个文件，会 dispose 正在跑的回合。
 
-回退：删掉 `bundles` 里最后那行 `dsh-tool-budget`，或从 `DSH运维/_archive-*/` 恢复 package.json 备份。
+回退：把同目录下 `package.json.bak-before-tool-budget` 复制回去再重启，或删掉 `bundles` 里的 `dsh-tool-budget` 那行。
 
 ## 一个反直觉的点
 
@@ -72,8 +75,9 @@ node _ops/install-tool-budget.mjs         # 真的装
 - [注入过滤](docs/injection-filter.md) — 为什么扫全部消息会让自动开组永远命中（68% 的 user 消息是注入）
 
 ## 状态
+## 状态
 
-**尚未在真实宿主里验证过。** 23 项自测通过，以下四条实测缺失，记录在 `docs/architecture.md` 末尾：
+**在真实宿主里跑起来了**：12-03 的会话实测 lean 档 40 个工具 / 41,721 字符 / ≈16,047 token（全量 187,817 / ≈72,237），口径见 `docs/measurement.md`。仍缺的实测：
 
 1. 全局视角能不能搜到被遮罩的工具
 2. `agent/pre-step` 的 messages 是否包含当前轮输入
@@ -81,7 +85,7 @@ node _ops/install-tool-budget.mjs         # 真的装
 4. 活宿主里 `messages` 数组的真实形状（自测用的是 `{text}`，实际可能是 `{content:[{type:'text'}]}`）
 ## 许可
 
-[PolyForm Noncommercial 1.0.0](LICENSE) — 非商业用途自由使用、修改、分发。商业使用需另行授权。
+[MIT](LICENSE)
 
 ## 不做什么
 

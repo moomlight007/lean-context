@@ -65,3 +65,6 @@
           - name: soul
             keywords: [人格, soul, 梦境]
             tools: [soul_read, soul_status, soul_journal, soul_remember, soul_recall, soul_dream, soul_update]
+          - name: dispatch
+            keywords: [调度, 派活, 认领, 任务队列, worker, hub]
+            tools: [hub_status, hub_register, hub_enqueue, hub_claim, hub_renew, hub_complete]
