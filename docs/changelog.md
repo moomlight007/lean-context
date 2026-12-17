@@ -11,23 +11,23 @@
 
 ## 2026-12-03 · 建仓与首次发布
 
-- `75f4c55` docs: 补「一条原则」与人设边界，关键词表实测 17.3% 命中（12-01 会话数据）
+- `e66cdd0` docs: 补「一条原则」与人设边界，关键词表实测 17.3% 命中（12-01 会话数据）
 - 首次建 GitHub 仓 `moomlight007/lean-context`（private）并推送，远端与本地 HEAD 一致。
 
 ## 2026-12-01 · 安装到 desktop profile 并修复遮罩不生效
 
-- `4a8e53e` initial: 工具按需注入插件 + 测量方法 + 设计文档
+- `081d4d7` initial: 工具按需注入插件 + 测量方法 + 设计文档
   - `restrict()` API：被隐藏的工具整份 schema 都不发（`dsh-tools/README.md:169`）。
   - 三档预设 full / lean / minimal，默认 lean。
   - 两次误杀教训写进设计：空 filter 是 no-op、不能遮 `run_code`、必须 scoped context。
-- `315c749` fix: 自动开组改为只扫真实用户输入
+- `2537059` fix: 自动开组改为只扫真实用户输入
   - 起因：自动开组从不触发。统计 12-01 会话的 1665 条 `user/message`，其中 1140 条（68%）是宿主注入（记忆召回、系统提醒、skill 目录等），真实用户输入只有 525 条。
   - 修法：18 个注入前缀的 `INJECT_MARKS` + `lastRealUserText()` 从后往前找第一条真实输入。
   - 自测 23 通过 / 0 失败。
-- `fe472da` fix: 白名单用注册名而非显示名；restrict 前按全局工具清单自愈过滤
+- `f041aad` fix: 白名单用注册名而非显示名；restrict 前按全局工具清单自愈过滤
   - 遮罩「查得到、开不了」的真因：`restrict()` 认注册名，白名单写的是显示名。修两层：白名单改注册名 + 过滤掉全局清单里不存在的名字。
-- `2885094` fix: 改为先试 restrict、失败再过滤，避免误杀晚注册的工具
-- `1d95fec` fix: 第一轮 pre-step 重挂一次，补回晚注册的工具
+- `14e1edd` fix: 改为先试 restrict、失败再过滤，避免误杀晚注册的工具
+- `e6abe4d` fix: 第一轮 pre-step 重挂一次，补回晚注册的工具
 
 ## 2026-12-01 · 动态开关（Tool Search）
 
